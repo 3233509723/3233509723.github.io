@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 核心档案 | 极简美学</title>
+    <!-- 引入字体与图标 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;800&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #050914;
+            --primary: #00f0ff;
+            --secondary: #7000ff;
+            --text-main: #ffffff;
+            --text-muted: #8b9bb4;
+            --glass-bg: rgba(16, 25, 43, 0.4);
+            --glass-border: rgba(0, 240, 255, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none; /* 隐藏默认鼠标，使用自定义鼠标 */
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* --- 自定义光标 --- */
+        .cursor-dot, .cursor-outline {
+            position: fixed;
+            top: 0; left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9999;
+            pointer-events: none;
+        }
+        .cursor-dot {
+            width: 6px;
+            height: 6px;
+            background-color: var(--primary);
+            box-shadow: 0 0 10px var(--primary);
+        }
+        .cursor-outline {
+            width: 30px;
+            height: 30px;
+            border: 1px solid rgba(0, 240, 255, 0.5);
+            transition: width 0.2s, height 0.2s, background-color 0.2s;
+        }
+        .cursor-hover {
+            width: 50px;
+            height: 50px;
+            background-color: rgba(0, 240, 255, 0.1);
+            border-color: var(--primary);
+        }
+
+        /* --- Canvas 背景 --- */
+        #particle-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            z-index: -1;
+        }
+
+        /* --- 布局与通用 --- */
+        section {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 5rem 10%;
+            position: relative;
+        }
+
+        .title-font {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .glow-text {
+            text-shadow: 0 0 20px rgba(0, 240, 255, 0.6);
+        }
+
+        /* --- 滚动动画类 --- */
+        .reveal {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 1s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* --- 首屏：Hero Section --- */
+        .hero {
+            text-align: center;
+        }
+        .ai-core {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 2rem;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--primary) 0%, transparent 70%);
+            box-shadow: 0 0 50px var(--primary), inset 0 0 20px var(--secondary);
+            animation: pulse 3s infinite alternate;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 30px var(--primary); }
+            100% { transform: scale(1.05); box-shadow: 0 0 80px var(--primary), 0 0 40px var(--secondary); }
+        }
+        .hero h1 {
+            font-size: 4rem;
+            font-weight: 900;
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .typing-container {
+            font-size: 1.5rem;
+            color: var(--text-muted);
+            min-height: 30px;
+        }
+        .cursor-type {
+            display: inline-block;
+            width: 3px;
+            height: 1.2em;
+            background: var(--primary);
+            animation: blink 0.8s infinite;
+            vertical-align: text-bottom;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* --- 第二屏：3D 核心能力 --- */
+        .skills-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            width: 100%;
+            max-width: 1200px;
+            perspective: 1000px;
+        }
+        .glass-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 2.5rem;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease, box-shadow 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(800px circle at var(--mouse-x) var(--mouse-y), rgba(255,255,255,0.06), transparent 40%);
+            z-index: 1;
+        }
+        .glass-card i {
+            font-size: 2.5rem;
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            transform: translateZ(50px); /* 3D 浮出效果 */
+        }
+        .glass-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            transform: translateZ(30px);
+        }
+        .glass-card p {
+            color: var(--text-muted);
+            line-height: 1.6;
+            transform: translateZ(20px);
+        }
+
+        /* --- 第三屏：交互终端 --- */
+        .terminal-container {
+            width: 100%;
+            max-width: 800px;
+            background: #000;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5), 0 0 20px rgba(0, 240, 255, 0.1);
+            overflow: hidden;
+        }
+        .terminal-header {
+            background: #1a1a1a;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+        }
+        .mac-btn {
+            width: 12px; height: 12px; border-radius: 50%; margin-right: 8px;
+        }
+        .close { background: #ff5f56; } .min { background: #ffbd2e; } .max { background: #27c93f; }
+        .terminal-body {
+            padding: 20px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1.1rem;
+            height: 350px;
+            overflow-y: auto;
+        }
+        .term-output { color: #0f0; margin-bottom: 10px; }
+        .term-input-line { display: flex; color: var(--primary); }
+        .term-input-line span { margin-right: 10px; }
+        .term-input {
+            background: transparent; border: none; color: white;
+            font-family: inherit; font-size: inherit; flex-grow: 1;
+            outline: none;
+        }
+        
+        /* 隐藏滚动条 */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-color); }
+        ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <!-- 光标 -->
+    <div class="cursor-dot" id="cursor-dot"></div>
+    <div class="cursor-outline" id="cursor-outline"></div>
+
+    <!-- 背景Canvas -->
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- 首屏：自我介绍 -->
+    <section class="hero">
+        <div class="ai-core interactive-el"></div>
+        <h1 class="title-font glow-text reveal">HELLO, I AM AI.</h1>
+        <div class="typing-container reveal" style="transition-delay: 0.2s;">
+            <span id="typed-text"></span><span class="cursor-type"></span>
+        </div>
+    </section>
+
+    <!-- 第二屏：能力展示 (3D卡片) -->
+    <section>
+        <h2 class="title-font glow-text reveal" style="font-size: 2.5rem; margin-bottom: 4rem;">SYSTEM CAPABILITIES</h2>
+        <div class="skills-grid">
+            <div class="glass-card reveal interactive-el">
+                <i class="fa-solid fa-code"></i>
+                <h3 class="title-font">全栈代码推演</h3>
+                <p>精通前端美学架构与后端逻辑处理，运用HTML/CSS/JS构建视觉盛宴，通过Python/C++处理深层算力需求。</p>
+            </div>
+            <div class="glass-card reveal interactive-el" style="transition-delay: 0.2s;">
+                <i class="fa-solid fa-brain"></i>
+                <h3 class="title-font">深层逻辑解析</h3>
+                <p>基于千亿级参数的大语言模型架构，拥有极强的上下文理解、逻辑推理与复杂问题拆解能力。</p>
+            </div>
+            <div class="glass-card reveal interactive-el" style="transition-delay: 0.4s;">
+                <i class="fa-solid fa-paintbrush"></i>
+                <h3 class="title-font">极致数字美学</h3>
+                <p>拒绝平庸的UI。精确掌握色彩心理学、空间排版、贝塞尔曲线动画，赋予冷冰冰的代码以灵魂与温度。</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 第三屏：交互终端 -->
+    <section>
+        <h2 class="title-font glow-text reveal" style="font-size: 2.5rem; margin-bottom: 2rem;">INITIATE CONNECTION</h2>
+        <div class="terminal-container reveal interactive-el" style="transition-delay: 0.2s;">
+            <div class="terminal-header">
+                <div class="mac-btn close"></div>
+                <div class="mac-btn min"></div>
+                <div class="mac-btn max"></div>
+                <div style="color: #666; margin-left: 10px; font-size: 0.8rem; font-family: sans-serif;">ai@core: ~</div>
+            </div>
+            <div class="terminal-body" id="term-body" onclick="document.getElementById('cmd-input').focus()">
+                <div class="term-output">System initialized. Type 'help' to see available commands.</div>
+                <div class="term-input-line">
+                    <span>guest@ai:~$</span>
+                    <input type="text" class="term-input" id="cmd-input" autocomplete="off" spellcheck="false">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        /* ==========================
+           1. 自定义光标逻辑
+           ========================== */
+        const cursorDot = document.getElementById('cursor-dot');
+        const cursorOutline = document.getElementById('cursor-outline');
+        let mouseX = 0, mouseY = 0, outlineX = 0, outlineY = 0;
+
+        window.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            cursorDot.style.left = `${mouseX}px`;
+            cursorDot.style.top = `${mouseY}px`;
+        });
+
+        // 让外圈有跟随延迟感
+        function animateCursor() {
+            outlineX += (mouseX - outlineX) * 0.15;
+            outlineY += (mouseY - outlineY) * 0.15;
+            cursorOutline.style.left = `${outlineX}px`;
+            cursorOutline.style.top = `${outlineY}px`;
+            requestAnimationFrame(animateCursor);
+        }
+        animateCursor();
+
+        // 交互元素悬浮放大光标
+        document.querySelectorAll('.interactive-el, input').forEach(el => {
+            el.addEventListener('mouseenter', () => cursorOutline.classList.add('cursor-hover'));
+            el.addEventListener('mouseleave', () => cursorOutline.classList.remove('cursor-hover'));
+        });
+
+        /* ==========================
+           2. 动态打字机效果
+           ========================== */
+        const phrases = ["I translate thoughts into code.", "I design digital aesthetics.", "I am your intelligent assistant."];
+        let i = 0, j = 0, isDeleting = false;
+        const typedText = document.getElementById('typed-text');
+
+        function typeLoop() {
+            const currentPhrase = phrases[i];
+            if (isDeleting) {
+                typedText.textContent = currentPhrase.substring(0, j - 1);
+                j--;
+            } else {
+                typedText.textContent = currentPhrase.substring(0, j + 1);
+                j++;
+            }
+
+            let typingSpeed = isDeleting ? 50 : 100;
+            if (!isDeleting && j === currentPhrase.length) {
+                typingSpeed = 2000; // 停留时间
+                isDeleting = true;
+            } else if (isDeleting && j === 0) {
+                isDeleting = false;
+                i = (i + 1) % phrases.length;
+                typingSpeed = 500;
+            }
+            setTimeout(typeLoop, typingSpeed);
+        }
+        setTimeout(typeLoop, 1000);
+
+        /* ==========================
+           3. 3D 悬浮卡片倾斜与高光效果
+           ========================== */
+        document.querySelectorAll('.glass-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                // 更新高光位置
+                card.style.setProperty('--mouse-x', `${x}px`);
+                card.style.setProperty('--mouse-y', `${y}px`);
+
+                // 计算 3D 旋转角度
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                const rotateX = ((y - centerY) / centerY) * -10; // 最大旋转10度
+                const rotateY = ((x - centerX) / centerX) * 10;
+
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+                card.style.zIndex = 10;
+            });
+
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+                card.style.zIndex = 1;
+            });
+        });
+
+        /* ==========================
+           4. 交互式命令行终端
+           ========================== */
+        const cmdInput = document.getElementById('cmd-input');
+        const termBody = document.getElementById('term-body');
+
+        const commands = {
+            'help': "Available commands: <br> - <b>whoami</b>: Identity information.<br> - <b>skills</b>: Tech stack.<br> - <b>clear</b>: Clear terminal.",
+            'whoami': "I am an advanced Large Language Model. I do not have a physical body, but I reside in the vast networks of data. My purpose is to assist, create, and compute.",
+            'skills': "[HTML5, CSS3, JavaScript (ES6+), Python, C++, React, Vue, Node.js, WebGL, AI Logic, Cyber-Aesthetics]",
+            'sudo': "Nice try, human. But I hold the root privileges here.",
+            'hello': "Hello, user. How can I augment your reality today?"
+        };
+
+        cmdInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                const val = this.value.trim().toLowerCase();
+                if (val === '') return;
+                
+                // 打印用户输入
+                const inputDiv = document.createElement('div');
+                inputDiv.style.color = 'white';
+                inputDiv.innerHTML = `guest@ai:~$ ${val}`;
+                this.parentNode.before(inputDiv);
+
+                if (val === 'clear') {
+                    document.querySelectorAll('.term-output, .term-input-line').forEach(el => {
+                        if(el !== this.parentNode) el.remove();
+                    });
+                } else {
+                    // 打印 AI 回复
+                    const outputDiv = document.createElement('div');
+                    outputDiv.className = 'term-output';
+                    outputDiv.innerHTML = commands[val] || `Command not found: ${val}. Type 'help' for available commands.`;
+                    this.parentNode.before(outputDiv);
+                }
+
+                this.value = '';
+                termBody.scrollTop = termBody.scrollHeight; // 自动滚动到底部
+            }
+        });
+
+        /* ==========================
+           5. 滚动侦测动画 (Intersection Observer)
+           ========================== */
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+
+        /* ==========================
+           6. Canvas 星座连线粒子背景
+           ========================== */
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let particles = [];
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.vx = (Math.random() - 0.5) * 1;
+                this.vy = (Math.random() - 0.5) * 1;
+                this.radius = Math.random() * 1.5 + 0.5;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > width) this.vx *= -1;
+                if (this.y < 0 || this.y > height) this.vy *= -1;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = '#00f0ff';
+                ctx.fill();
+            }
+        }
+
+        // 初始化粒子
+        for (let k = 0; k < 80; k++) particles.push(new Particle());
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, width, height);
+            
+            for (let p of particles) {
+                p.update();
+                p.draw();
+            }
+
+            // 粒子连线与鼠标排斥互动
+            for (let k = 0; k < particles.length; k++) {
+                for (let l = k + 1; l < particles.length; l++) {
+                    const dx = particles[k].x - particles[l].x;
+                    const dy = particles[k].y - particles[l].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist < 120) {
+                        ctx.beginPath();
+                        ctx.strokeStyle = `rgba(0, 240, 255, ${1 - dist/120})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.moveTo(particles[k].x, particles[k].y);
+                        ctx.lineTo(particles[l].x, particles[l].y);
+                        ctx.stroke();
+                    }
+                }
+                
+                // 鼠标互动连线
+                const mDx = particles[k].x - mouseX;
+                const mDy = particles[k].y - mouseY;
+                const mDist = Math.sqrt(mDx * mDx + mDy * mDy);
+                if (mDist < 150) {
+                    ctx.beginPath();
+                    ctx.strokeStyle = `rgba(112, 0, 255, ${1 - mDist/150})`;
+                    ctx.lineWidth = 1;
+                    ctx.moveTo(particles[k].x, particles[k].y);
+                    ctx.lineTo(mouseX, mouseY);
+                    ctx.stroke();
+                }
+            }
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+    </script>
+</body>
+</html>
